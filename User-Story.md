@@ -1,3 +1,5 @@
+> Generated with NotebookLM
+
 Based on *Essential Scrum*, here is a User Story template in Markdown format that you can implement with your Scrum team. The template incorporates the key concepts and best practices described in the source for creating effective user stories.
 
 ### Understanding the User Story
