@@ -49,7 +49,7 @@ This persona includes platform moderators or NYU staff responsible for **keeping
 
 ---
 
-### 1. Authentication & Access
+### 1. Authentication & Access (issue #3)
 This epic ensures that only NYU students and approved admins can access the platform using NYU NetID. It also handles session security and role-based access control.
 
 1. As a **buyer**, I want to log in using my NYU NetID so that I can access the marketplace securely.  
