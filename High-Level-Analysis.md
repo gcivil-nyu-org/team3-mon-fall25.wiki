@@ -49,7 +49,7 @@ This persona includes platform moderators or NYU staff responsible for **keeping
 
 ---
 
-### 1. Authentication & Access (issue #3)
+### 1. Authentication & Access [issue #3]
 This epic ensures that only NYU students and approved admins can access the platform using NYU NetID. It also handles session security and role-based access control.
 
 1. As a **buyer**, I want to log in using my NYU NetID so that I can access the marketplace securely.  
@@ -60,7 +60,7 @@ This epic ensures that only NYU students and approved admins can access the plat
 
 ---
 
-### 2. Listings Management
+### 2. Listings Management [issue #2]
 This epic supports sellers in creating, editing, managing, and retiring listings. It's the core feature enabling a functioning marketplace.
 
 6. As a **seller**, I want to create a listing with title, category, price, description, dorm/location, and expiration so that buyers get full details.  
@@ -71,7 +71,7 @@ This epic supports sellers in creating, editing, managing, and retiring listings
 
 ---
 
-### 3. Search & Discovery
+### 3. Search & Discovery [issue #4]
 
 This epic allows buyers to easily find what they’re looking for through keyword search, filters, and sorting options.
 
@@ -83,7 +83,7 @@ This epic allows buyers to easily find what they’re looking for through keywor
 
 ---
 
-### 4. Messaging & Negotiation
+### 4. Messaging & Negotiation [issue #5]
 
 This epic enables secure, private communication between buyers and sellers directly through the platform.
 
@@ -95,7 +95,7 @@ This epic enables secure, private communication between buyers and sellers direc
 
 ---
 
-### 5. Transactions & Payments
+### 5. Transactions & Payments [issue #6]
 
 This epic provides flexible, user-defined transaction flows and enables users to track the status of their deals.
 
@@ -107,7 +107,7 @@ This epic provides flexible, user-defined transaction flows and enables users to
 
 ---
 
-### 6. Reputation & Moderation
+### 6. Reputation & Moderation [issue #7]
 
 This epic builds trust through ratings and reviews, and allows reporting of inappropriate content or behavior.
 
@@ -119,7 +119,7 @@ This epic builds trust through ratings and reviews, and allows reporting of inap
 
 ---
 
-### 7. Notifications
+### 7. Notifications [issue #8]
 
 This epic keeps users informed of critical actions like messages, offers, or expiring listings.
 
@@ -130,7 +130,7 @@ This epic keeps users informed of critical actions like messages, offers, or exp
 
 ---
 
-### 8. Admin & Analytics
+### 8. Admin & Analytics [issue #]
 
 This epic provides admins with dashboards and tools to moderate the platform, extract insights, and maintain health.
 
