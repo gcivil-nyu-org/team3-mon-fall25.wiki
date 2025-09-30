@@ -38,19 +38,19 @@ This persona includes platform moderators or NYU staff responsible for **keeping
 
 | Epic                        | Buyer | Seller | Admin |
 |-----------------------------|:-----:|:------:|:-----:|
-| 1. Authentication & Access  | ✅    | ✅     | ✅    |
-| 2. Listings Management      |       | ✅     | ✅    |
-| 3. Search & Discovery       | ✅    |        | ✅    |
-| 4. Messaging & Negotiation  | ✅    | ✅     | ✅    |
-| 5. Transactions & Payments  | ✅    | ✅     | ✅    |
-| 6. Reputation & Moderation  | ✅    | ✅     | ✅    |
-| 7. Notifications            | ✅    | ✅     |       |
-| 8. Admin & Analytics        |       |        | ✅    |
+| 1. Authenticate Users.      | ✅    | ✅     | ✅    |
+| 2. Manage Listings.         |       | ✅     |       |
+| 3. Search & Discover Listings| ✅    |        |       |
+| 4. Chat & Negotiate         | ✅    | ✅     |       |
+| 5. Record & Process Transactions | ✅    | ✅     | ✅    |
+| 6. Review                  | ✅    | ✅     |       |
+| 7. Notify Users            |       |        | ✅    |
+| 8. Administer & Analyze Platform        |       |        | ✅    |
 
 ---
 
-### 1. Authentication & Access [issue #3]
-This epic ensures that only NYU students and approved admins can access the platform using NYU NetID. It also handles session security and role-based access control.
+### 1. Authenticate Users [issue #3]
+Ensures that only NYU students and approved admins can securely access the platform.
 
 1. As a **buyer**, I want to log in using my NYU NetID so that I can access the marketplace securely.  
 2. As a **seller**, I want to log out securely so that my account cannot be misused.  
@@ -60,20 +60,19 @@ This epic ensures that only NYU students and approved admins can access the plat
 
 ---
 
-### 2. Listings Management [issue #2]
-This epic supports sellers in creating, editing, managing, and retiring listings. It's the core feature enabling a functioning marketplace.
+### 2. Manage Listings [issue #2]
+Supports sellers in managing posts.
 
-6. As a **seller**, I want to create a listing with title, category, price, description, dorm/location, and expiration so that buyers get full details.  
-7. As a **seller**, I want to upload multiple photos so that buyers can clearly see the item.  
-8. As a **seller**, I want to edit or delete listings so that I can manage inventory.  
-9. As a **seller**, I want to mark listings as “sold” so that I stop receiving unnecessary inquiries.  
-10. As an **admin**, I want to remove listings that violate policies so that the marketplace stays clean.
+6. As a **seller**, I want to create a new listing by filling out a form with a title, category, price, description, and my dorm/location, so that buyers have the essential information to consider the item.
+7. As a **seller**, I want to upload multiple photos to the listing so that a clear visual of the item's condition and features is delivered to the buyer.  
+8. As a **seller**, I want to edit their existing listings so that they can update the price, change the description, or add new photos.  
+9. As a **seller**, I want to mark a listing as "Sold" once they have completed a transaction, so they stop receiving inquiries and other users know the item is unavailable.
+10. As a **seller**, I want to delete the listing if they decide to and no longer want to sell the item, so that it is completely removed from the marketplace.
 
 ---
 
-### 3. Search & Discovery [issue #4]
-
-This epic allows buyers to easily find what they’re looking for through keyword search, filters, and sorting options.
+### 3. Search & Discover Listings [issue #4]
+Allows buyers to find relevant items using filters and keyword search.
 
 11. As a **buyer**, I want to search listings by keyword so that I can quickly find what I need.  
 12. As a **buyer**, I want to filter listings by category, dorm, price range, and availability so that I see relevant results.  
@@ -83,9 +82,8 @@ This epic allows buyers to easily find what they’re looking for through keywor
 
 ---
 
-### 4. Messaging & Negotiation [issue #5]
-
-This epic enables secure, private communication between buyers and sellers directly through the platform.
+### 4. Chat & Negotiate [issue #5]
+Provides messaging and offer negotiation between buyers and sellers.
 
 16. As a **buyer**, I want to message the seller directly from a listing so that I can ask questions or make offers.  
 17. As a **seller**, I want to view past messages with buyers so that I can manage ongoing negotiations.  
@@ -95,9 +93,8 @@ This epic enables secure, private communication between buyers and sellers direc
 
 ---
 
-### 5. Transactions & Payments [issue #6]
-
-This epic provides flexible, user-defined transaction flows and enables users to track the status of their deals.
+### 5. Record & Process Transactions [issue #6]
+Enables custom payment tracking and transaction status updates.
 
 21. As a **buyer**, I want to choose my preferred payment method (cash, Venmo, PayPal) so that I can pay securely.  
 22. As a **buyer**, I want to view my transaction history so that I can track what I’ve purchased.  
@@ -107,9 +104,8 @@ This epic provides flexible, user-defined transaction flows and enables users to
 
 ---
 
-### 6. Reputation & Moderation [issue #7]
-
-This epic builds trust through ratings and reviews, and allows reporting of inappropriate content or behavior.
+### 6. Review [issue #7]
+Builds trust via ratings and reports, and gives admins tools to respond.
 
 26. As a **buyer**, I want to rate a seller after a transaction so that I can share my experience.  
 27. As a **seller**, I want to rate a buyer after a deal so that others can make informed decisions.  
@@ -119,9 +115,8 @@ This epic builds trust through ratings and reviews, and allows reporting of inap
 
 ---
 
-### 7. Notifications [issue #8]
-
-This epic keeps users informed of critical actions like messages, offers, or expiring listings.
+### 7. Notify Users [issue #8]
+Keeps users informed with alerts about key activity.
 
 31. As a **buyer**, I want to receive in-app notifications when I get new messages or offers so that I respond quickly.  
 32. As a **seller**, I want to get reminders when listings are about to expire so that I can renew or remove them.  
@@ -130,12 +125,19 @@ This epic keeps users informed of critical actions like messages, offers, or exp
 
 ---
 
-### 8. Admin & Analytics [issue #]
-
-This epic provides admins with dashboards and tools to moderate the platform, extract insights, and maintain health.
+### 8. Administer & Analyze Platform [issue #17]
+Gives admins tools to monitor platform usage and take action.
 
 35. As an **admin**, I want to view dashboard stats (users, listings, reports) so that I can monitor platform health.  
 36. As an **admin**, I want to filter reports by time or category so that I manage workload efficiently.  
 37. As an **admin**, I want to ban users or remove listings directly from the dashboard so that I can act fast.  
 38. As an **admin**, I want to export platform logs so that I can analyze performance trends.  
 39. As an **admin**, I want to view top categories and transaction volume so that I know what’s trending.
+
+### 9. Moderate Content [issue #18]
+Focuses on the enforcement of community rules and handling abuse reports.
+
+40.	As an admin, I want to receive flagged content in real time.
+41.	As an admin, I want to set thresholds for auto-hiding listings.
+42.	As an admin, I want to view the moderation history for each user.
+43.	As an admin, I want to communicate moderation decisions to users.
