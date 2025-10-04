@@ -4,7 +4,7 @@ This document provides the High-Level Design for the Manage Listings epic of the
 
 The design builds on the High-Level Analysis work, refining it into concrete workflows and communication flows. It highlights end-to-end scenarios, including requests from the user interface, validations in the backend, and data persistence in the database and storage layers.
 
-<img width="2255" height="2500" alt="BASIC CRUD NEW _ Mermaid Chart-2025-10-03-193339" src="https://github.com/user-attachments/assets/141356b1-7c6a-4186-a523-97c29917f036" />
+<img width="2700" height="2500" alt="BASIC CRUD NEW _ Mermaid Chart-2025-10-03-193339" src="https://github.com/user-attachments/assets/141356b1-7c6a-4186-a523-97c29917f036" />
 
 
 
