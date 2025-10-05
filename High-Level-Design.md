@@ -1,4 +1,4 @@
-# High-Level Design: Manage Listings
+# 1. High-Level Design: Manage Listings
 
 This document provides the High-Level Design for the Manage Listings epic of the NYU Marketplace project. The sequence diagram illustrates how different system components: User, Marketplace UI (Frontend), Marketplace Backend, Database, and Media Storage, interact to support core marketplace functionalities.
 
@@ -60,3 +60,52 @@ The frontend sends the request with authentication.
 The backend validates the request and updates the listing status in the database.
 
 If valid, the backend confirms with a success response and the UI reflects the updated “Sold” status.
+
+# 2. Deployment Diagram: System Architecture
+
+The Deployment Diagram illustrates the physical architecture of the NYU Marketplace platform. It shows how system components are deployed across infrastructure layers and communicate in a production environment.
+
+<img width="1056" height="1001" alt="Deployment_Diagram" src="https://github.com/user-attachments/assets/c848a355-7551-46a7-bb7f-a735bbef59c1" />
+
+## 2.1 Overview
+
+The NYU Marketplace is hosted on AWS Cloud Infrastructure, with services logically divided into application, data, and integration layers.
+
+User Device (Frontend):
+Students interact with the platform using a web browser or mobile device. The frontend, built using React or similar framework, sends HTTPS requests to the backend via RESTful APIs.
+
+Application Server (AWS EC2 / Elastic Beanstalk):
+The core logic of the application runs here using the Django Framework. It handles user authentication, request validation, CRUD operations, and business logic for the marketplace.
+
+Database Server (AWS RDS):
+Stores structured data such as user profiles, listings, categories, and transaction records. PostgreSQL is used for relational consistency and performance.
+
+Media Storage (AWS S3):
+Stores uploaded media such as images or videos for listings. It provides scalable and secure access via signed URLs managed by the backend.
+
+Authentication Service (NYU NetID via OAuth/SAML):
+Provides secure login and identity verification for NYU students. The backend integrates with NYU’s authentication system to restrict access to verified users only.
+
+Notification Service (AWS SNS / Firebase):
+Handles asynchronous notifications like listing updates, messages, or offers. This ensures users are informed in real time without page reloads.
+
+Admin Console:
+Used by administrators for moderation, analytics, and user management. It interacts with backend APIs and can access system metrics and reports.
+
+## 2.2 Deployment Flow
+
+User Interaction: The user sends a request through the web or mobile interface.
+
+Frontend Processing: The frontend processes the request and sends it to the backend API over HTTPS.
+
+Backend Execution: The Django backend processes logic, interacts with the database and S3 storage as needed.
+
+Data Persistence: The database stores structured data while media files go to S3.
+
+Response Handling: The backend returns structured JSON responses, which are rendered by the frontend UI.
+
+Authentication and Authorization: All requests are validated against NYU NetID authentication.
+
+Notification Trigger: Actions like creating or selling listings can trigger notification events via AWS SNS/Firebase.
+
+Admin Oversight: Admins can monitor and manage listings via the analytics dashboard.
