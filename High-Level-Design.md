@@ -4,7 +4,135 @@ This document provides the High-Level Design for the Manage Listings epic of the
 
 The design builds on the High-Level Analysis work, refining it into concrete workflows and communication flows. It highlights end-to-end scenarios, including requests from the user interface, validations in the backend, and data persistence in the database and storage layers.
 
-<img width="2700" height="2500" alt="BASIC CRUD NEW _ Mermaid Chart-2025-10-03-193339" src="https://github.com/user-attachments/assets/141356b1-7c6a-4186-a523-97c29917f036" />
+```mermaid
+sequenceDiagram
+  participant User as User
+  participant Marketplace UI as Marketplace UI
+  participant Marketplace Backend as Marketplace Backend
+  participant Database as Database
+  participant MediaStorage as Media Storage
+
+  rect rgb(230, 240, 255)
+    Note over User, MediaStorage: USER STORY 1: VIEWING LISTINGS
+    
+    Note right of User: 1a. FETCH ALL LISTINGS
+    User ->>+ Marketplace UI: Request listings page
+    Marketplace UI ->>+ Marketplace Backend: Marketplace UI asks the Marketplace Backend for the first page of listings, providing pagination details such as page number and items per page
+    Marketplace Backend ->>+ Database: SELECT * FROM Listing
+    Database -->>- Marketplace Backend: Return listing records + total count
+    Marketplace Backend -->> Marketplace UI: 501 RESP in case of error
+    Marketplace Backend -->>- Marketplace UI: Marketplace Backend responds with a success message and sends listings data, total pages, and current page number
+    Marketplace UI -->>- User: Display paginated listings grid
+    
+    Note right of User: 1b. FETCH PARTICULAR LISTING BY ID
+    User ->>+ Marketplace UI: Click on listing or navigate to /listing/:id
+    Marketplace UI ->>+ Marketplace Backend: Marketplace UI requests detailed information for a specific listing by providing its unique ID
+    Marketplace Backend ->>+ Database: SELECT * FROM Listings WHERE listing_id = :id
+    Marketplace Backend -->> Marketplace UI: 404 RES Listing Not Found if id not in DB
+    Database -->>- Marketplace Backend: Return listing details
+    Marketplace Backend -->> Marketplace UI: RESPONSE listing
+    Marketplace Backend ->>+ Database: SELECT user_name FROM Users WHERE user_id = seller_id
+    Database -->>- Marketplace Backend: Return seller info
+    Marketplace Backend -->>- Marketplace UI: Marketplace Backend responds with full listing details and the seller's information
+    Marketplace UI -->>- User: Display full listing page
+    
+    Note right of User: 1c. FETCH ALL LISTINGS BY SELLER
+    User ->>+ Marketplace UI: Navigate to "My Listings"
+    Marketplace UI ->>+ Marketplace Backend: Marketplace UI asks the Marketplace Backend to return all listings that belong to the currently logged-in seller, sorted by most recent first
+    Marketplace Backend ->>+ Database: SELECT * FROM Listings WHERE seller_id = :userId ORDER BY created_at DESC
+    Marketplace Backend -->> Marketplace UI: Error if user/listings does not exist
+    Database -->>- Marketplace Backend: Return user's listings
+    Marketplace Backend ->>- Marketplace UI: Marketplace Backend sends back all listings for that seller in a success response
+    Marketplace UI -->>- User: Display seller's listings
+    
+    Note right of User: 1d. PAGINATION CONTROLS
+    User ->>+ Marketplace UI: Click "Next Page" or page number
+    Marketplace UI ->>+ Marketplace Backend: Marketplace UI asks the Marketplace Backend to fetch the next set of listings, providing the page number and limit
+    Marketplace Backend ->>+ Database: SELECT * FROM Listings WHERE status='active' LIMIT 20 OFFSET 20
+    Database -->>- Marketplace Backend: Return next page of listings
+    Marketplace Backend -->>- Marketplace UI: Marketplace Backend responds with listings for the requested page along with total page count
+    Marketplace UI -->>- User: Display next page of listings
+  end
+
+  rect rgb(240, 255, 240)
+    Note over User, MediaStorage: USER STORY 2: CREATING A LISTING
+    
+    Note right of User: 2a. CREATE A LISTING
+    User ->>+ Marketplace UI: Click "Create Listing"
+    Marketplace UI ->>+ Marketplace Backend: Marketplace UI requests the Marketplace Backend to provide the form structure and available categories for creating a listing
+    Marketplace Backend -->>- Marketplace UI: Marketplace Backend responds with the structure of the form and available categories
+    Marketplace UI -->> User: Display create form
+    User ->> Marketplace UI: Fill form & submit
+    Marketplace UI ->>+ Marketplace Backend: Marketplace UI sends the completed listing details, including title, category, price, description, location, tags, images/videos, and the user's authentication token to the Marketplace Backend for verification
+    Marketplace Backend -->> Marketplace UI: If the authentication token is invalid, the Marketplace Backend immediately responds with an "Unauthorized" error
+    Marketplace Backend -->> Marketplace UI: If any field is missing or invalid, the Marketplace Backend responds with a "Bad Request" error and explains what went wrong
+    Marketplace Backend ->>+ MediaStorage: Upload images/videos
+    MediaStorage -->>- Marketplace Backend: Return media URLs
+    Marketplace Backend ->> Database: INSERT INTO Listings (listing with media URLs)
+    Marketplace Backend -->>- Marketplace UI: If all checks succeed, the Marketplace Backend confirms the new listing was created and shares its ID along with a success message
+    Marketplace UI -->>- User: Success message & redirect to listing
+  end
+
+  rect rgb(255, 250, 240)
+    Note over User, MediaStorage: USER STORY 3: EDITING A LISTING
+    
+    Note right of User: 3a. UPDATE A LISTING
+    User ->>+ Marketplace UI: Click "Edit" on listing
+    Marketplace UI ->>+ Marketplace Backend: Marketplace UI requests the Marketplace Backend for the current details of the listing so it can pre-fill the edit form
+    Marketplace Backend ->>+ Database: SELECT * FROM Listings WHERE listing_id = :id AND seller_id = :userId
+    Database -->>- Marketplace Backend: Return listing data if owner
+    Marketplace Backend ->>- Marketplace UI: Marketplace Backend sends the listing details back for editing
+    Marketplace UI -->> User: Display pre-filled edit form
+    User ->> Marketplace UI: Modify fields & submit
+    Marketplace UI ->>+ Marketplace Backend: Marketplace UI sends the updated listing information along with the user's authentication token for validation
+    Marketplace Backend -->> Marketplace UI: If the token is invalid or the user is not the owner, the Marketplace Backend returns an "Unauthorized" error
+    Marketplace Backend -->> Marketplace UI: If the updated information is invalid, the Marketplace Backend responds with a "Bad Request" error and explains the problem
+    Marketplace Backend ->>+ MediaStorage: Upload new images/videos (if any)
+    MediaStorage -->>- Marketplace Backend: Return new media URLs
+    Marketplace Backend ->>+ MediaStorage: Delete old images/videos (if replaced)
+    MediaStorage -->>- Marketplace Backend: Confirm deletion
+    Marketplace Backend -->>- Marketplace UI: If valid, the Marketplace Backend confirms the update and returns the new listing data with a success message
+    Marketplace Backend ->> Database: UPDATE listings_table SET (new listing with updated media URLs) WHERE id=:listing.id
+    Marketplace Backend -->> Marketplace UI: 501 RESP if update error
+    Marketplace Backend ->> Marketplace UI: 201 RESP Success
+    Marketplace UI -->>- User: Success message & show updated listing
+  end
+
+  rect rgb(255, 240, 240)
+    Note over User, MediaStorage: USER STORY 4: DELETING A LISTING
+    
+    Note right of User: 4a. DELETE A LISTING
+    User ->>+ Marketplace UI: Click "Delete" on listing
+    Marketplace UI -->> User: Show confirmation dialog
+    User ->> Marketplace UI: Confirm deletion
+    Marketplace UI ->>+ Marketplace Backend: Marketplace UI sends a delete request to the Marketplace Backend, including the user's authentication token, asking to remove the listing
+    Marketplace Backend -->> Marketplace UI: If the token is invalid or the user is not the owner, the Marketplace Backend responds with an "Unauthorized" error
+    Marketplace Backend ->>+ Database: SELECT media_urls FROM Listings WHERE listing_id = :id
+    Database -->>- Marketplace Backend: Return media URLs
+    Marketplace Backend ->>+ MediaStorage: Delete associated images/videos
+    MediaStorage -->>- Marketplace Backend: Confirm media deletion
+    Marketplace Backend -->>- Marketplace UI: If valid, the Marketplace Backend confirms the deletion by sending back a success response with no additional content
+    Marketplace Backend ->> Database: DELETE FROM listing_table WHERE id=:id
+    Marketplace Backend -->> Marketplace UI: 501 RESP Error if delete Failed
+    Marketplace Backend ->> Marketplace UI: RES Success
+    Marketplace UI -->>- User: Success message & remove from view
+  end
+
+  rect rgb(250, 240, 255)
+    Note over User, MediaStorage: USER STORY 5: MARKING AS SOLD
+    
+    Note right of User: 5a. MARK LISTING AS SOLD
+    User ->>+ Marketplace UI: Click "Mark as Sold" on listing
+    Marketplace UI -->> User: Show confirmation dialog
+    User ->> Marketplace UI: Confirm action
+    Marketplace UI ->>+ Marketplace Backend: Marketplace UI sends update request to change listing status from "for sale" to "sold"
+    Marketplace Backend -->> Marketplace UI: If the token is invalid or the user is not the owner, the backend returns an "Unauthorized" error
+    Marketplace Backend ->> Database: UPDATE listings_table SET status='sold' WHERE id=:listing.id
+    Marketplace Backend -->> Marketplace UI: 501 RESP if update error
+    Marketplace Backend -->>- Marketplace UI: Marketplace Backend confirms the status update with a success message
+    Marketplace UI -->>- User: Success message & show updated listing status
+  end
+```
 
 
 
