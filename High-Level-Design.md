@@ -65,7 +65,7 @@ If valid, the backend confirms with a success response and the UI reflects the u
 
 The Deployment Diagram illustrates the physical architecture of the NYU Marketplace platform. It shows how system components are deployed across infrastructure layers and communicate in a production environment.
 
-<img width="1056" height="1001" alt="Deployment_Diagram" src="https://github.com/user-attachments/assets/c848a355-7551-46a7-bb7f-a735bbef59c1" />
+<img width="1056" height="1001" alt="image" src="https://github.com/user-attachments/assets/d98bc604-0f18-41d6-a3d7-cc43a26e7d8d" />
 
 ## 2.1 Overview
 
