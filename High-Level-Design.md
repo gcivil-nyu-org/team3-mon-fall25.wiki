@@ -78,7 +78,7 @@ Application Server (AWS EC2 / Elastic Beanstalk):
 The core logic of the application runs here using the Django Framework. It handles user authentication, request validation, CRUD operations, and business logic for the marketplace.
 
 Database Server (AWS RDS):
-Stores structured data such as user profiles, listings, categories, and transaction records. PostgreSQL is used for relational consistency and performance.
+Stores structured data such as user profiles, listings, categories, and transaction records. MySQL is used for relational consistency and performance.
 
 Media Storage (AWS S3):
 Stores uploaded media such as images or videos for listings. It provides scalable and secure access via signed URLs managed by the backend.
@@ -98,9 +98,9 @@ User Interaction: The user sends a request through the web or mobile interface.
 
 Frontend Processing: The frontend processes the request and sends it to the backend API over HTTPS.
 
-Backend Execution: The Django backend processes logic, interacts with the database and S3 storage as needed.
+Backend Execution: The Django backend processes logic, interacts with the database, and S3 storage as needed.
 
-Data Persistence: The database stores structured data while media files go to S3.
+Data Persistence: The database stores structured data, while media files go to S3.
 
 Response Handling: The backend returns structured JSON responses, which are rendered by the frontend UI.
 
