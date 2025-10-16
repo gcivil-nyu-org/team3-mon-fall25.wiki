@@ -1,6 +1,6 @@
 ## High-Level Context Diagram
 The diagram below visualizes how each persona interacts with the NYU Marketplace system. Each interaction corresponds to one or more Epics defined above.
-![Context Diagram](https://github.com/gcivil-nyu-org/team3-mon-fall25/blob/develop/images/Context_diagram.png)
+![Context Diagram](https://github.com/gcivil-nyu-org/team3-mon-fall25/blob/develop/images/context_diagram.png)
 
 ## User Personas
 
