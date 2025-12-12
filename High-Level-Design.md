@@ -237,3 +237,339 @@ Authentication and Authorization: All requests are validated against NYU NetID a
 Notification Trigger: Actions like creating or selling listings can trigger notification events via AWS SNS/Firebase.
 
 Admin Oversight: Admins can monitor and manage listings via the analytics dashboard.
+
+# 3. High-Level Design: Transactions
+
+This section describes the High-Level Design for the Transactions epic of the NYU Marketplace platform. It outlines how buyers and sellers interact with the system to create, manage, complete, or cancel transactions. It also covers how reviews are created and managed after successful transactions.
+
+```mermaid
+sequenceDiagram
+    participant Buyer as Buyer
+    participant Frontend as Marketplace UI
+    participant Backend as Marketplace Backend
+    participant Database as Database
+
+    rect rgb(240,250,255)
+    Note over Buyer, Database: USER STORY 1: CREATING A TRANSACTION
+
+    Buyer->>+Frontend: 1. Clicks "Buy Now" button on listing
+    Frontend->>+Backend: 2. POST /api/v1/listings/{id}/buy (with auth token)
+
+    Backend->>+Database: 3. SELECT listing (row lock to prevent race conditions)
+    Database-->>Backend: 4. Return listing details
+    deactivate Database
+
+    alt Listing not available
+        Backend-->>Frontend: 5a. Error listing not active
+        Frontend-->>Buyer: 5b. Show error message
+    else Listing available
+        Backend->>+Database: 6. INSERT INTO transactions (buyer, seller, listing, status="PENDING")
+        Database-->>Backend: 7. Confirm creation with transaction_id
+        deactivate Database
+
+        Backend->>+Database: 8. UPDATE listings SET status="pending" WHERE listing_id
+        Database-->>Backend: 9. Confirm update
+        deactivate Database
+
+        Backend-->>Frontend: 10. Return 201 Created with transaction data
+        deactivate Backend
+
+        Frontend-->>Buyer: 11. Redirect to transaction details page
+        deactivate Frontend
+    end
+    end
+```
+```mermaid
+sequenceDiagram
+    participant Buyer as Buyer
+    participant Frontend as Marketplace UI
+    participant Backend as Marketplace Backend
+    participant Database as Database
+
+    rect rgb(245,255,240)
+    Note over Buyer, Database: USER STORY 2: UPDATING PAYMENT METHOD
+
+    Buyer->>+Frontend: 1. Selects payment method
+    Frontend->>+Backend: 2. PATCH /api/v1/transactions/{id}/payment-method (with auth token)
+
+    Backend->>+Database: 3. SELECT transaction
+    Database-->>Backend: 4. Return transaction
+    deactivate Database
+
+    alt Status is COMPLETED or CANCELLED
+        Backend-->>Frontend: 5a. Error cannot update method
+        Frontend-->>Buyer: 5b. Show error
+    else User is not buyer
+        Backend-->>Frontend: 5c. Return 403 Forbidden
+        Frontend-->>Buyer: 5d. Show permission error
+    else Valid method
+        Backend->>+Database: 6. UPDATE transactions SET payment_method=value
+        Database-->>Backend: 7. Confirm update
+        deactivate Database
+
+        Backend->>+Database: 8. INSERT INTO chat_messages (system message payment method selected)
+        Database-->>Backend: 9. Confirm insert
+        deactivate Database
+
+        Backend-->>Frontend: 10. Return updated transaction
+        deactivate Backend
+
+        Frontend-->>Buyer: 11. Display updated transaction
+        deactivate Frontend
+    end
+    end
+```
+```mermaid
+sequenceDiagram
+    participant User as Buyer or Seller
+    participant Frontend as Marketplace UI
+    participant Backend as Marketplace Backend
+    participant Database as Database
+
+    rect rgb(255,245,240)
+    Note over User, Database: USER STORY 3: UPDATING DELIVERY DETAILS
+
+    User->>+Frontend: 1. Opens delivery settings
+    User->>Frontend: 2. Submits proposed delivery details
+
+    Frontend->>+Backend: 3. PATCH /api/v1/transactions/{id}/delivery (with auth token)
+
+    Backend->>+Database: 4. SELECT transaction
+    Database-->>Backend: 5. Return transaction
+    deactivate Database
+
+    alt Status is COMPLETED or CANCELLED
+        Backend-->>Frontend: 6a. Error cannot update delivery
+    else Invalid user
+        Backend-->>Frontend: 6b. Error not buyer or seller
+    else Valid
+        Backend->>+Database: 7. UPDATE transactions SET delivery fields and status="NEGOTIATING", proposed_by=user
+        Database-->>Backend: 8. Confirm update
+        deactivate Database
+
+        Backend->>+Database: 9. INSERT INTO chat_messages (system message delivery proposed)
+        Database-->>Backend: 10. Confirm insert
+        deactivate Database
+
+        Backend-->>Frontend: 11. Return updated transaction
+        Frontend-->>User: 12. Show updated delivery proposal
+        deactivate Frontend
+    end
+    end
+```
+```mermaid
+sequenceDiagram
+    participant User as Buyer or Seller
+    participant Frontend as Marketplace UI
+    participant Backend as Marketplace Backend
+    participant Database as Database
+
+    rect rgb(255,240,255)
+    Note over User, Database: USER STORY 4: CONFIRMING DELIVERY DETAILS
+
+    User->>+Frontend: 1. Reviews proposed details
+    User->>Frontend: 2. Clicks "Confirm Details"
+
+    Frontend->>+Backend: 3. PATCH /api/v1/transactions/{id}/confirm (with auth token)
+
+    Backend->>+Database: 4. SELECT transaction
+    Database-->>Backend: 5. Return transaction
+    deactivate Database
+
+    alt No pending proposal
+        Backend-->>Frontend: 6a. Error nothing to confirm
+    else User confirming own proposal
+        Backend-->>Frontend: 6b. Error cannot confirm own proposal
+    else Invalid status
+        Backend-->>Frontend: 6c. Error invalid transaction state
+    else Valid confirmation
+        Backend->>+Database: 7. UPDATE transactions SET status="SCHEDULED", proposed_by=NULL
+        Database-->>Backend: 8. Confirm update
+        deactivate Database
+
+        Backend->>+Database: 9. INSERT INTO chat_messages (system message delivery scheduled)
+        Database-->>Backend: 10. Confirm insert
+        deactivate Database
+
+        Backend-->>Frontend: 11. Return updated transaction
+        Frontend-->>User: 12. Show status SCHEDULED
+        deactivate Frontend
+    end
+    end
+```
+```mermaid
+sequenceDiagram
+    participant Seller as Seller
+    participant Frontend as Marketplace UI
+    participant Backend as Marketplace Backend
+    participant Database as Database
+
+    rect rgb(255,250,240)
+    Note over Seller, Database: USER STORY 5: MARKING TRANSACTION AS COMPLETED
+
+    Seller->>+Frontend: 1. Clicks "Mark as Sold"
+
+    Frontend->>+Backend: 3. PATCH /api/v1/transactions/{id}/mark-sold (with auth token)
+
+    Backend->>+Database: 4. SELECT transaction
+    Database-->>Backend: 5. Return details
+    deactivate Database
+
+    alt User not seller
+        Backend-->>Frontend: 6a. 403 Forbidden
+    else Already completed
+        Backend-->>Frontend: 6b. Error already completed
+    else Cancelled
+        Backend-->>Frontend: 6c. Error cannot complete cancelled
+    else Valid
+        Backend->>+Database: 7. START atomic operation
+        Backend->>+Database: 8. UPDATE transactions SET status="COMPLETED"
+        Database-->>Backend: 8a. Confirm
+        deactivate Database
+
+        Backend->>+Database: 9. UPDATE listings SET status="sold"
+        Database-->>Backend: 9a. Confirm
+        deactivate Database
+
+        Backend->>Database: 10. COMMIT atomic operation
+
+        Backend->>+Database: 11. INSERT INTO chat_messages (system message transaction completed)
+        Database-->>Backend: 12. Confirm
+        deactivate Database
+
+        Backend-->>Frontend: 13. Return updated transaction
+        Frontend-->>Seller: 14. Show status COMPLETED
+        deactivate Frontend
+    end
+    end
+```
+```mermaid
+sequenceDiagram
+    participant User as Buyer or Seller
+    participant Frontend as Marketplace UI
+    participant Backend as Marketplace Backend
+    participant Database as Database
+
+    rect rgb(255,235,235)
+    Note over User, Database: USER STORY 6: CANCELLING A TRANSACTION
+
+    User->>+Frontend: 1. Clicks cancel option
+    Frontend->>Frontend: 2. Show confirmation dialog
+    User->>Frontend: 3. Confirms cancel
+
+    Frontend->>+Backend: 4. PATCH /api/v1/transactions/{id}/cancel (with auth token)
+
+    Backend->>+Database: 5. SELECT transaction
+    Database-->>Backend: 6. Return transaction
+    deactivate Database
+
+    alt User not buyer or seller
+        Backend-->>Frontend: 7a. Forbidden
+    else Already completed
+        Backend-->>Frontend: 7b. Error cannot cancel
+    else Already cancelled
+        Backend-->>Frontend: 7c. Error already cancelled
+    else Invalid state
+        Backend-->>Frontend: 7d. Error invalid status
+    else Valid
+        Backend->>+Database: 8. START atomic operation
+
+        Backend->>+Database: 9. UPDATE transactions SET status="CANCELLED", proposed_by=NULL
+        Database-->>Backend: 9a. Confirm
+        deactivate Database
+
+        Backend->>+Database: 10. UPDATE listings SET status="active"
+        Database-->>Backend: 10a. Confirm
+        deactivate Database
+
+        Backend->>Database: 11. COMMIT atomic operation
+
+        Backend->>+Database: 12. INSERT INTO chat_messages (system message cancelled)
+        Database-->>Backend: 13. Confirm
+        deactivate Database
+
+        Backend-->>Frontend: 14. Return updated transaction
+        Frontend-->>User: 15. Show CANCELLED status
+        deactivate Frontend
+    end
+    end
+```
+```mermaid
+sequenceDiagram
+    participant Buyer as Buyer
+    participant Frontend as Marketplace UI
+    participant Backend as Marketplace Backend
+    participant Database as Database
+
+    rect rgb(240,245,255)
+    Note over Buyer, Database: USER STORY 7: CREATING A REVIEW
+
+    Buyer->>+Frontend: 1. Opens completed transaction
+    Buyer->>Frontend: 2. Clicks "Leave Review"
+    Frontend-->>Buyer: 3. Show review form
+
+    Buyer->>+Frontend: 4. Submits review form
+    Frontend->>+Backend: 5. POST /api/v1/reviews (with transaction_id and feedback)
+
+    Backend->>+Database: 6. SELECT transaction
+    Database-->>Backend: 7. Return transaction
+    deactivate Database
+
+    alt User not buyer
+        Backend-->>Frontend: 8a. Forbidden
+    else Transaction not completed
+        Backend-->>Frontend: 8b. Error invalid state
+    else Review exists
+        Backend-->>Frontend: 8c. Error one review allowed
+    else Valid
+        Backend->>+Database: 9. INSERT INTO reviews (transaction, reviewer, rating, comments)
+        Database-->>Backend: 10. Confirm insert
+        deactivate Database
+
+        Backend-->>Frontend: 11. Return 201 Created
+        Frontend-->>Buyer: 12. Show success message
+        deactivate Frontend
+    end
+    end
+```
+
+
+## 1. Viewing Listings
+* **Fetch All Transactions** - 
+A user requests the transactions page. The frontend asks the backend for transactions related to that user. The backend queries the database for any transaction where the user appears as buyer or seller and returns a collection of records containing status, payment method, delivery details, and timestamps.
+* **Fetch Transaction by ID** - 
+A user selects a specific transaction. The frontend requests full details from the backend. The backend retrieves the associated transaction record, listing information, buyer and seller profiles, payment method, and delivery details. These details are then returned for display.
+* **Fetch My Orders** - 
+A user navigates to the My Orders page. The frontend requests all transactions linked to the authenticated user. The backend filters transactions by user ID and returns paginated results.
+* **Pagination Controls** - 
+When the user selects the next page, the frontend requests additional records from the backend. The backend fetches the next page using pagination limits and returns the results with metadata such as total pages and current page.
+
+## 2. Creating a Transaction
+A buyer selects Buy Now or submits an offer on a listing. The frontend sends transaction initiation data that includes the listing ID and the authentication token. The backend validates the token and verifies that the listing is available. Invalid tokens result in an Unauthorized error. If the listing is inactive or already sold, the backend returns a Bad Request error. If all validations succeed, the backend creates a new transaction record with status set to PENDING and links the buyer, seller, and listing. A success response containing the new transaction ID is returned to the frontend. Both buyer and seller receive a notification about the new transaction.
+
+## 3. Updating Payment Method
+The buyer selects a payment method such as Venmo, Zelle, or Cash. The frontend submits the chosen method along with authentication.
+The backend checks that the requester is the buyer and that the method is valid. Invalid tokens, unauthorized users, or invalid values return an error.
+If valid, the backend updates the payment_method field and generates a system message that documents the change. The updated transaction is returned to the frontend, and the seller is notified.
+
+## 4. Updating Delivery Details
+Either party can propose delivery details such as meetup or pickup location and time. The frontend sends the proposal along with authentication.
+The backend validates the request and ensures that the transaction is not already completed or cancelled and that the requester is either the buyer or seller. If valid, the backend updates delivery_method, meet_location, and meet_time. The status is changed to NEGOTIATING and proposed_by is set to the user who initiated the proposal. A system message is created, and the updated transaction is returned. The other party receives a notification.
+
+## 5. Confirming Delivery Details
+The other party reviews the proposal and selects Confirm. The frontend sends a confirmation request with authentication. The backend checks that the user is not confirming their own proposal and that the transaction is in a valid state such as PENDING or NEGOTIATING. It also confirms that a pending proposal exists. If valid, the backend updates the status to SCHEDULED, clears proposed_by, and creates a confirmation system message. Both parties are notified that a meeting has been scheduled.
+
+## 6. Marking Transaction as Completed
+After both parties meet and the seller hands over the item, the seller selects Mark as Sold. The frontend sends the request with authentication. The backend validates that the requester is the seller and that the transaction is not already completed or cancelled. If valid, the backend updates the transaction status to COMPLETED and marks the listing as sold using an atomic database operation. A system message documents the completion, and both parties receive a notification. The listing is removed from active marketplace results.
+
+## 7. Cancelling a Transaction
+Either the buyer or seller can cancel the transaction. The frontend displays a confirmation dialog before sending a cancellation request. The backend verifies that the requester is involved in the transaction and that the transaction is not already completed or cancelled. Valid statuses for cancellation include PENDING, NEGOTIATING, or SCHEDULED. If valid, the backend updates the status to CANCELLED, clears proposed_by, and restores the listing to active if needed. A system message is generated to explain the cancellation. Both parties are notified and the listing becomes visible again in the marketplace.
+
+## 8. Creating a Review
+Once a transaction is completed, the buyer can create a review. The frontend displays a review form containing rating, selections for what went well, and optional comments. The frontend submits the review data with authentication, including transaction_id, rating, selections, and comments. The backend checks that the requester is the buyer, that the transaction is completed, and that no existing review is present. If valid, the backend creates a review record linked to the transaction. The review is returned to the frontend, and the seller is notified.
+
+## 9. Updating a Review
+The buyer chooses to update an existing review. The frontend requests the current review details and then sends updated values with authentication. The backend validates that the requester is the original reviewer. If valid, the backend updates the review record and returns the updated details to the frontend.
+
+## 10. Deleting a Review
+The buyer selects Delete on an existing review. The frontend displays a confirmation dialog. After confirmation, the frontend sends the delete request with authentication. The backend verifies that the requester is the reviewer and removes the review record from the database. On success, the backend returns a 204 No Content response, and the frontend removes the review from view.
